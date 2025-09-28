@@ -1,0 +1,937 @@
+---
+title: "Lab_1_Malis_Michael_and_Kaykov_Markiel"
+author: "Micahel Malis 341240943, Markiel Kaykov 342824679"
+output:
+  html_document:
+    df_print: paged
+---
+
+# *Lab 1: Basic Data Wrangling and Plotting, Distributions*  
+<br/><br/>  
+  
+### Submission Instructions  
+  
+This lab will be submitted in pairs (if you don't have a pair, please contact us).  
+**Important: your team's name must be `FamilyName1_Name1_and_FamilyName2_Name2`**.  
+
+You should upload two files to moodle: this Rmd file (with your answers filled-in), together with the html file that is outputted automatically by knitr when you knit the Rmd. Anything else will be disregarded. In addition, please adhere to the following file format:    
+`Lab_1_FamilyName1_Name1_and_FamilyName2_Name2.Rmd/html`      
+
+**Deadline:** You should upload your solution by 26/5/2025. 
+
+<br/><br/>
+The only allowed libraries are the following (**please do not add additional libraries without permission from the course staff**):
+```{r, echo = TRUE, results = 'hide',  warning=FALSE, message=FALSE,  eval=TRUE}
+library(tidyverse) # This includes dplyr, stringr, ggplot2, .. 
+library(data.table)
+library(rworldmap) # world map
+library(ggthemes)
+library(reshape2) # melt: change data-frame format long/wide
+library(e1071) # skewness and kurtosis
+library(readxl)
+```  
+<br/><br/>
+
+
+## Analysis of the World Energy Consumption Datasets         
+    
+The website `world-of-data` hosts global data on a variety of topics, including energy consumption around the world. The dataset contains information from various sources that are aggregated together. Please visit [here](https://github.com/owid/energy-data/tree/master).    <br>
+  
+Since column names in the data are displayed in abbreviations, organized sources have a codebook to explain the meaning of the columns.
+You can find the relevant document for the data in `owid-energy-codebook.csv`
+
+
+
+### General Guidance
+- Your solution should be submitted as a full `Rmd` report integrating text, code, figures and tables. In addition, submit the resulting `html` file after knitting. 
+For each sub-question, describe first in the text of your solution what you're trying to do, then include the relevant code, 
+then the results (e.g. figures/tables) and **finally a textual description of them, even if there are no explicit instructions to explain your results in each sub-question**. 
+
+- In most questions the extraction/manipulation of relevant parts of the data-frame can be performed using commands from the `tidyverse` R packages (in particular the `dplyr` package) such as `head`, `arrange`, `aggregate`, `group-by`, `filter`, `select`, `summaries`, `mutate`, `order` etc.
+
+- When displaying tables, show the relevant columns and rows with meaningful names, and describe the results. 
+
+- When displaying figures, make sure that the figure is clear to the reader, axis ranges are appropriate, labels for the axis, title and different curves/bars are displayed clearly, font sizes are large enough, a legend is shown when needed etc. 
+Explain and describe in text what is shown in the figure. 
+
+- In some questions it is not specified which commands you should use (e.g. "take column X and compute the median .." ) and you have to look at the data yourself in order to figure out what the exact commands to perform. For example, you need to decide how to extract data by continent or by income level. 
+
+- Sometimes data may be missing (e.g. `NA`). Make sure that all your calculations (e.g. taking the maximum, average, correlation etc.)
+take this into account. Specifically, the calculations should ignore the missing values to allow us to compute the desired results for the rest of the values (for example, using the option `na.rm = TRUE`). 
+
+- Chat GPT and it’s friends the language models are great tools! But note that they can sometimes mislead and make you go down a very sub-optimal way. We recommend thinking about what you want, considering other offers and researching independently. **Don’t use them blindly**.
+
+- Make sure your answers are clear and easy to follow—*this could reduce your points*. For written explanations, keep them short and simple—about 2 to 3 sentences per graph. Code should also be concise: functions should be no longer than 7 lines, and each code chunk should include some process  If your work chunk many steps, break them up into separate, organized chunks. For more guidance, check the notes in the "Labs - Common mistakes" file provided in the model.
+
+- **Grading:** There are $16$ sub-questions overall. Each sub-question is worth $6.25$ points for the lab grade. The questions vary in length and difficulty level. It is recommended to start with the simpler and shorter questions. 
+
+
+Good luck!
+
+### Questions: 
+
+1. **Loading data and basic processing:**
+  
+    a. Load the complete energy data in the file `owid-energy-data.csv` from [here](https://github.com/owid/energy-data/blob/master) into a data-frame in `R`. Make sure the class for the different columns is correct. Display the top 5 rows of the data-frame.
+    b. Show Israel's gas consumption in TWH (`gas_consumption`) over the last five years.
+    c. Use the `melt` function to turn the table into a long format, keeping all the values in the  columns `gas_consumption`, `coal_consumption`, and `hydro_consumption` (each value in a seperate row).
+    Keep these columns in the table: `country`, `year`, `Source`, `Source_cons` where the latter two refer to the variable reported and its value.
+    Then, show the 5 rows where `Source_cons` is the lowest but not 0.
+
+2. **Consumption by sources over the years:**
+
+    We want to see how the world’s energy usage has changed over time, and how much each energy source was used out of the total.
+    a. Make a graph showing different energy sources concumption over the years. Use one graph, with different colored curves showing 
+    consumption vs. time. You may use base R plots, or `ggplot`. If you use the latter, first use `melt` to turn all the `consumption` columns into long format (e.g. `biofuel_consumption`), except these: `primary_energy_consumption`, `renewables_consumption`,`low_carbon_consumption`, `fossil_fuel_consumption`. Arrange the legend (or colors) based on how much was used in 2023 — highest at the bottom. 
+    b. Calculate the percentage of each source out of the total for each year (you can use `group_by`), starting from 1975.  Make a new line plot that shows the share of each source over time. Use different colors for each source.  Explain what the graph shows.
+
+3. **Energy usage per person and income:**
+    
+    We want to understand how energy usage per person (per capita) changes across countries and income groups.
+
+    a. Find the top three and bottom three countries (countries, not organizations or continets) in `per_capita_electricity` for 2023, ignoring zeros or missing values. Plot `energy_per_capita` over time (after 1980) for those countries and `World`. Next, plot the same data again but with a log scale on the y-axis. Which plot reveals the patterns in the data better? explain. 
+    b. Download current classification by income data for each country from [here](https://datahelpdesk.worldbank.org/knowledgebase/articles/906519-world-bank-country-and-lending-groups). Join this data into the wide format energy data-frame and make a boxplot of `energy_per_capita` for 2021, for each income group. Decide whether to use a log scale and justify your decision. Find and list the outlier countries (you may use 'p$out' if using base R boxplot or `ggplot_build(p)$data[[1]]$outliers` if using ggplot when `p` is the boxplot plot element). What patterns do you see? Any surprising outliers?
+    c. For 2022, calculate `gdp_per_capita = gdp / population`, fit a linear regression using `lm` and make scatter plot of `energy_per_capita` vs `gdp_per_capita` with the fitted linear regression line. Explain the results in depth including reference to slope, intercept etc.  using the `summary` command.
+
+
+4. **Energy mix over time:**
+
+    We want to understand how the share of energy sources (fossil, nuclear, renewables) has changed over time, and how it differs across countries.
+
+    a. Plot the empirical CDF of the share of fossil fuel out of total energy consumption, i.e. `fossil_share_energy` in different countries, for 2022, 2002 and 1982 (three different CDFs on the same plot). 
+    Repeat and make similar plots for `nuclear_share_energy`, and `renewables_share_energy` for `World` and from 1975 onward from. What do you see? What are the trends?
+    b. Choose a few countries from different continents including `Brazil`, `India`, `USA`, `France`, `China`, `World` and two other countries which you choose and for 2022, make a stacked bar chart (see [here](https://r-graph-gallery.com/stacked-barplot.html) of the same three shares (fossil, nuclear, renewables), with a different bar for each country.
+    c.  Let's take a closer look at global climate actions and extrapolate into the future. According to the Paris Agreement, the UK has pledged to increase green energy to 90% by 2030 ([link](https://www.ecowatch.com/uk-clean-power-2030-renewable-energy.html)). Let's explore this and try to understand the current trend. Filter the data for the UK from 1975 onward. For each energy source, take the last 5 years of data and calculate the average yearly change (you can use `lag`). Then take the most recent value for each source and extend it in a straight line using the average change you found, projecting 7 years into the future (up to 2030). Add vertical lines to separate the historical data from the projected data. Also, add a horizontal line at 95% to show a possible policy or target level. 
+    
+    We suggest approaching this by first creating a 3-by-7 matrix filled with ones. Then, multiply it element-wise by the last known value for each energy source. Make a copy of the ones matrices and multiply it by       the average yearly change (slope) of each energy source, scaled by the numbers 1 through 7 to represent the projection steps. After that, combine the two matrices by adding them together. Finally, merge this          projected data with the original historical data.
+
+5. **Regional and global energy patterns**
+    
+    We want to explore how the energy mix has changed across world regions over time, and how specific energy metrics look globally on a map.
+
+    a. Choose the different continents and world regions (`c("Africa (EI)","Asia Pacific (EI)","Europe (EI)","Middle East (EI)","North America (EI)","South and Central America (EI)")` from 1990 onward. Within each region and year, calculate the relative share of each energy source out of the total (use the same energy sources as in 2.a.). Plot a stacked area chart 
+    showing these relative values over time in a plot containing multiple subplots, with one subplot per region. Use `facet_wrap` from `ggplot` to make the subplots, showing in each subplot how the energy mix has shifted over the years within that region.
+    Use `geom_area` from `ggplot` to plot the graph after using `melt` to convert it to `long` format (a stacked area chart should look something like [this](https://r-graph-gallery.com/136-stacked-area-chart.html))
+    
+    b. For the year 2020, make two world maps using the `rworldmap` package that allows you to set values to countries and display them using colors. In the first map, show the share of nuclear energy used in electricity production (`nuclear_share_elec`). In the second map, show energy consumption per person (`energy_per_capita`). Use color scales to indicate the values and add a legend for interpretation. 
+    Finally, add a third map plot showing a different value based on your interest, explain why you chose to examine it and describe the resulting maps in a couple of sentences.
+
+
+6. **Crises Detector?** 
+  
+    Can world crises be detected by following changes in energy consumption?    
+
+    a. Start by looking at the global trend. Filter the data and keep only records for the entire world and years after 1985. Calculate the year-over-year percentage change in `primary_energy_consumption` using the formula:
+    $$\frac{\left(\text{current year-previous year}\right)}{\text{previous year}}\cdot100$$ 
+    Then, plot these changes over time in a line chart. What do you see? Can you find any crises?
+    b.  Next, we want to find which year and country had the biggest single change in `nuclear` energy consumption. Write a function that, gets as output a country name as a stringand dataframe, calculates the year-over-year percentage change in `nuclear_consumption` and computes a 3-year moving average (you can use `rollmean`) of those changes (in order to smooth out fluctuations). Then loop through all countries and identify the five combinations of year and country yielding the largest `negative` changes and display them in a table. 
+    c. Finally for the top `(country, year)` combination from b., plot the `nuclear_consumption` for this country starting from 1980 and add a dashed vertical line at the identified changepoint (year). Are you familiar with the historical context or crisis that might explain the spike? Find it and describe it briefly. 
+
+   
+## **Solutions:**  
+
+## 1. 
+### a. 
+We want to load the full OWID energy dataset and ensure that each column is parsed with the correct type.
+We are going to display the first five rows of the resulting data frame to verify that everything looks as expected.
+```{r} 
+#Load dataset
+energyData = read.csv("D:\\_HUJI\\Data Analysis with R\\maabada 1\\energy-data-master\\owid-energy-data.csv")
+
+# Check column types and show first 5 rows
+str(energyData)
+head(energyData, 5)
+```
+We end up with a data frame of 21,812 rows and 130 columns. The year column is correctly recognized as integer, and almost all of the energy consumption and electricity fields are numeric. We notice that regional aggregates like “ASEAN (Ember)” don’t have population or GDP values, but they do include the energy metrics we need. Viewing the first five rows confirms that our data loaded as expected and is ready for analysis.
+
+
+### b.
+We want to examine how Israel’s natural-gas consumption has evolved in recent years.
+We are going to filter the dataset for “Israel,” sort by year (newest first), drop any missing values, and then display the most recent five observations of gas_consumption in TWh.
+```{r}
+# b. Israel's gas consumption over the last 5 years
+israel_gas <- energyData %>% 
+  filter(country == "Israel") %>% 
+  arrange(desc(year)) %>% 
+  select(year, gas_consumption) %>% 
+  filter(!is.na(gas_consumption)) %>% 
+  head(5)
+
+print(israel_gas)
+```
+Israel’s gas consumption has risen steadily from about 107 TWh in 2019 to nearly 126 TWh in 2023. This consistent upward trend reflects the country’s growing reliance on natural gas as part of its energy mix. The data suggest that new gas fields and infrastructure investments are driving higher annual usage.
+
+
+### c. 
+We want to reshape the dataset so each row corresponds to one of three energy sources (gas_consumption, coal_consumption, hydro_consumption) per country‐year.
+We are going to use reshape2::melt() to pivot those three columns into a long format, then filter out NA and zero values, and finally select the five smallest positive consumption records.
+```{r}
+# c. Convert to long format using melt
+longEnergy <- melt(
+  energyData,
+  id.vars = c("country", "year"),
+  measure.vars = c("gas_consumption", "coal_consumption", "hydro_consumption"),
+  variable.name = "Source",
+  value.name = "Source_cons"
+)
+
+# Filter out NA and zero values, get 5 rows with the smallest non-zero consumption
+min5 <- longEnergy %>%
+  filter(!is.na(Source_cons), Source_cons > 0) %>%
+  arrange(Source_cons) %>%
+  head(5)
+
+print(min5)
+```
+The table lists the five (country, year, source) combinations with the smallest non-zero consumption values for gas, coal, and hydro.
+Eastern Africa (EI) appears three times with just 0.001 TWh of gas in 1987, 1989, and 1991, and Azerbaijan shows 0.001 TWh of coal in 2022–23. These near-zero figures reflect either very low actual usage or rounding in the underlying data, and they illustrate the lower bound of reported energy consumption across regions and sources.
+
+
+## 2. 
+### a.
+We want to illustrate how global energy consumption has evolved by source from the 1960s through 2023, so we filter for the “World” aggregate, select each individual source’s consumption (dropping the four composite metrics), reshape the data into long format with melt() while removing missing values, rank the sources by their 2023 consumption to control the legend order, and then plot all sources together in a single time‐series chart with distinct colors.
+```{r}
+worldEnergy <- energyData %>% 
+  filter(country == "World")  
+
+excluded <- c("primary_energy_consumption",
+              "renewables_consumption",
+              "low_carbon_consumption",
+              "fossil_fuel_consumption")
+
+sources <- worldEnergy %>% 
+  select(
+    year,                       #keep the year column
+    ends_with("_consumption"),  #every column ending with "_consumption"
+    -all_of(excluded)           #drop excluded columns
+  )
+
+
+#Helper function + drop empty years
+
+notNA <- function(x) {          #TRUE when value is not NA
+  !is.na(x)
+}
+
+sources <- sources %>% 
+  filter(
+    if_any(-year, notNA)        #keep years where at least one source is not NA
+)
+
+longEnergy <- melt(
+  sources,
+  id.vars       = "year",
+  variable.name = "source",
+  value.name    = "consumption") %>% 
+  #melt() keeps NA rows for each (year, source) pair.
+  #We drop them so blank points don’t clutter the plot
+  #and percentage calculations aren’t polluted by NA values.
+  filter(!is.na(consumption))
+
+order2023 <- longEnergy %>% 
+  filter(year == 2023) %>%     #keep only rows for 2023
+  arrange(consumption) %>%     #smallest → largest
+  pull(source)                 #pull order vector from data frame
+
+ggplot(longEnergy,
+       aes(year, consumption,
+           colour = factor(source, levels = order2023))) +
+  geom_line(linewidth = 1) +
+  labs(title  = "Global Energy Consumption by Source",
+       x      = "Year",
+       y      = "Consumption (TWh)",
+       colour = "Energy Source")
+
+```
+
+The line chart displays global energy consumption from the 1960s through 2023 for individual sources: oil, coal, gas, hydro, nuclear, wind, solar, other renewables, and biofuel, each colored and ordered so the largest 2023 source, oil, sits at the bottom of the legend. Oil and coal have long dominated world energy use, rising steadily until a slight dip in 2020, while natural gas follows a similar but somewhat smoother upward path. Nuclear and hydro grew through the 1970–90s before leveling off, and modern renewables (wind, solar, biofuel, other) only begin to climb appreciably after 2000. This reflects the ongoing, yet still modest, shift toward low-carbon sources amid continued reliance on fossil fuels.
+
+
+### b.
+We want to compute each energy source’s share of total global consumption from 1975 onward and visualize how those shares have shifted over time.
+```{r}
+
+shares <- longEnergy %>% 
+  filter(year >= 1975) %>% 
+  group_by(year) %>% 
+  mutate(
+    total = sum(consumption),
+    share = 100 * consumption / total
+  )
+
+ggplot(shares,
+       aes(year, share,
+           colour = factor(source, levels = order2023))) +
+  geom_line(linewidth = 1) +
+  labs(title  = "Shares of Energy Sources in Global Consumption (since 1975)",
+       x      = "Year",
+       y      = "Share (%)",
+       colour = "Source") 
+
+```
+
+The line chart displays each energy source’s percentage share of global consumption from 1975 onward, with a separate colored line for oil, coal, gas, hydro, nuclear, wind, solar, biofuel, and other renewables. 
+Oil’s share has fallen from around 48 % in the mid-1970s to about 32 % today, while natural gas has climbed steadily from roughly 15 % to 24 %, reflecting its growing role. Coal peaked around 2000 and then eased back slightly, and hydro and nuclear each plateaued in the late 20th century. Renewables only begin to register above zero after 2000 and are now creeping into the single digits, evidence of an emerging but gradual shift toward low-carbon sources.
+
+## 3.
+### a.
+We want to compare how per-capita energy use evolves for the top three and bottom three consumers (plus the world average) on both linear and logarithmic scales, in order to see which view best reveals differences and growth patterns across countries with very different usage levels.
+
+Just a general note: the some values throughout the entire work are presented in scientific notation.
+
+For example:
+3e+04 means 3 × 10⁴,
+7e+07 means 7 × 10⁷.
+```{r}
+
+#Identify top-3 and bottom-3 countries by per_capita_electricity in 2023
+countries_2023 <- energyData %>%
+  filter(
+    year == 2023,
+    !is.na(per_capita_electricity),
+    per_capita_electricity > 0,
+    country != "World",               # exclude the global aggregate
+    !str_detect(country, "\\(")       # exclude entries like "Africa (EI)"
+  )
+
+top3  <- countries_2023 %>%
+  arrange(desc(per_capita_electricity)) %>%
+  slice_head(n = 3) %>%
+  pull(country)
+
+bot3  <- countries_2023 %>%
+  arrange(per_capita_electricity) %>%
+  slice_head(n = 3) %>%
+  pull(country)
+
+sel_countries <- c(top3, bot3, "World")
+
+# Prepare time series for these countries since 1980
+ts_data <- energyData %>%
+  filter(
+    country %in% sel_countries,
+    year >= 1980,
+    !is.na(energy_per_capita) 
+  ) %>%
+  select(country, year, energy_per_capita)
+
+# Plot on a linear scale
+p1 <- ggplot(ts_data, aes(x = year, y = energy_per_capita, color = country)) +
+  geom_line(size = 1) +
+  labs(
+    title = "Energy per Capita (1980–2023) — Linear Scale",
+    x     = "Year",
+    y     = "Energy per Capita",
+    color = "Country"
+  ) 
+
+# Plot on a logarithmic scale
+p2 <- ggplot(ts_data, aes(x = year, y = energy_per_capita, color = country)) +
+  geom_line(size = 1) +
+  scale_y_log10() +
+  labs(
+    title = "Energy per Capita (1980–2023) — Logarithmic Scale",
+    x     = "Year",
+    y     = "Energy per Capita (log10)",
+    color = "Country"
+  )
+
+# Display both plots
+print(p1)
+print(p2)
+```
+
+Two time-series charts plot per-capita energy use from 1980 to 2023 for our six selected countries plus the world average, once on a normal (linear) y-axis and once on a log-10 y-axis.
+A logarithmic scale is better here because it spaces out countries’ trajectories proportional to their percentage changes rather than their absolute levels, so small‐consumption nations aren’t all crammed along the x-axis. On the log chart, you can clearly see Kenya roughly doubling its per-capita use (100% growth) from around 500 to 1,000 kWh, while Iceland’s rise from 20,000 to 25,000 kWh (25% growth) is shown proportionally smaller. Statistically, the roughly straight, parallel lines on the log plot indicate that many countries are experiencing consistent, exponential-style growth at distinct rates. In contrast, the linear plot masks those rates—low‐consumption countries look flat even when they’re growing rapidly in relative terms. Thus, the log‐scale view not only highlights relative growth patterns across a wide range of consumption levels but also makes it easier to compare percent-per-year increases.
+
+
+### b.
+We want to explore how energy consumption per person varies across different income groups.
+To do this, we join energy data with World Bank income classification and focus on the year 2021.
+We use boxplots to compare groups and identify outlier countries with extremely high or low values.
+```{r}
+# Load income classification from the first sheet
+income <- read_excel(
+  "D:\\_HUJI\\Data Analysis with R\\maabada 1\\energy-data-master\\CLASS.xlsx",
+  sheet = "List of economies",
+  skip  = 0
+) %>%
+  select(
+    Country     = Economy,
+    IncomeGroup = `Income group`
+  )
+
+# Merge with energyData by country name
+energy_income <- energyData %>%
+  left_join(income, by = c("country" = "Country"))
+
+# Filter for year 2021, valid countries, and non-zero per capita energy
+plot_df <- energy_income %>%
+  filter(
+    year == 2021,
+    !is.na(energy_per_capita),
+    energy_per_capita > 0,
+    country != "World",
+    !str_detect(country, "\\(EI\\)"),
+    !is.na(IncomeGroup) 
+  ) 
+
+# Create boxplot on linear scale
+p_linear <- ggplot(plot_df, aes(x = IncomeGroup, y = energy_per_capita)) +
+  geom_boxplot() +
+  labs(
+    title = "Energy per Capita by Income Group (2021) – Linear Scale",
+    x     = "Income Group",
+    y     = "Energy per Capita"
+  ) 
+# Create boxplot on logarithmic scale
+p_log <- ggplot(plot_df, aes(x = IncomeGroup, y = energy_per_capita)) +
+  geom_boxplot() +
+  scale_y_log10() +
+  labs(
+    title = "Energy per Capita by Income Group (2021) – Log Scale",
+    x     = "Income Group",
+    y     = "Energy per Capita (log scale)"
+  )
+
+# Display both plots
+print(p_linear)
+print(p_log)
+
+# Linear scale outliers
+outliers_linear <- plot_df %>%
+  group_by(IncomeGroup) %>%
+  mutate(
+    Q1 = quantile(energy_per_capita, 0.25),
+    Q3 = quantile(energy_per_capita, 0.75),
+    IQR = Q3 - Q1
+  ) %>%
+  ungroup() %>%
+  filter(
+    energy_per_capita < (Q1 - 1.5 * IQR) |
+    energy_per_capita > (Q3 + 1.5 * IQR)
+  ) %>%
+  select(country, IncomeGroup, energy_per_capita)
+
+# Log scale outliers
+outliers_log <- plot_df %>%
+  mutate(log_energy = log10(energy_per_capita)) %>%
+  group_by(IncomeGroup) %>%
+  mutate(
+    Q1 = quantile(log_energy, 0.25),
+    Q3 = quantile(log_energy, 0.75),
+    IQR = Q3 - Q1
+  ) %>%
+  ungroup() %>%
+  filter(
+    log_energy < (Q1 - 1.5 * IQR) |
+    log_energy > (Q3 + 1.5 * IQR)
+  ) %>%
+  select(country, IncomeGroup, energy_per_capita)
+
+# Print outlier lists
+print(outliers_linear)
+print(outliers_log)
+
+
+```
+
+The first plot shows energy per capita by income group on a linear scale. The second plot shows the same data on a log scale.
+The x-axis shows income groups, and the y-axis shows how much energy each person used in 2021. In addition, we display the list of outlier countries for each scale, based on the 1.5×IQR rule. This helps identify which countries stand out in terms of unusually high or low energy consumption within their income group.
+
+The linear scale resulted in 14 outliers, mostly high-income countries with extremely large energy consumption, such as Qatar, Singapore, and Iceland. In contrast, the log scale produced only 1 outlier, Turkmenistan, which stands out relative to others in its income group.
+This demonstrates that the logarithmic scale reduces the influence of extreme values and helps detect more meaningful within-group anomalies. Overall, it provides a clearer and fairer picture of energy distribution across countries.
+
+
+### c.
+We want to check if richer countries tend to use more energy per person.
+To do this, we calculate GDP per capita for 2022 and fit a linear regression with energy per capita as the outcome.
+We also create a scatter plot with a regression line to visualize the relationship.
+```{r, echo = TRUE, warning=FALSE, message=FALSE, eval=TRUE}
+
+# Prepare 2022 data and compute GDP per capita
+reg_df <- energyData %>%
+  filter(
+    year == 2022,
+    country != "World",              # exclude global aggregate
+    !str_detect(country, "\\("),     # exclude region aggregates like "(EI)"
+    !is.na(gdp),
+    !is.na(population),
+    !is.na(energy_per_capita)
+  ) %>%
+  mutate(
+    gdp_per_capita = gdp / population
+  )
+
+# Fit linear model: energy_per_capita ~ gdp_per_capita
+model <- lm(energy_per_capita ~ gdp_per_capita, data = reg_df)
+
+# Display regression summary (intercept, slope, R-squared, p-values)
+summary(model)
+
+
+
+# Scatter plot with fitted regression line
+ggplot(reg_df, aes(x = gdp_per_capita, y = energy_per_capita)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", se = FALSE, color = "blue") +
+  labs(
+    title = "Energy per Capita vs GDP per Capita (2022)",
+    x     = "GDP per Capita (USD)",
+    y     = "Energy per Capita"
+  ) 
+
+```
+
+The graph shows energy per person on the y-axis and GDP per person on the x-axis for each country in 2022.
+Each point is a country, and the blue line shows the fitted linear trend.
+
+The regression line shows a strong positive relationship between GDP per capita and energy per capita.
+The slope is 1.35, meaning that for every extra $1 of GDP per person, energy use increases by 1.35 units.
+The intercept is not significant (p = 0.895), so the model doesn’t give meaningful predictions at very low GDP.
+The R-squared is 0.61, which means about 61% of the variation in energy use can be explained by GDP per person.
+The p-value for the slope is extremely small (< 2.2e-16), so the result is statistically significant and unlikely to be due to chance.
+
+## 4.
+### a.
+
+We want to understand how the global energy mix has changed over time.
+We focus on the share of fossil fuels, nuclear energy, and renewables in total energy use.
+We use empirical cumulative distribution functions (CDFs) to show differences across countries and over time.
+```{r}
+
+# This function plots the empirical CDF of a specific energy share variable
+# for countries for the years 1982, 2002, and 2022.
+plot_ecdf_by_years <- function(data, energy_col, energy_label) {
+  data %>%
+    # Keep only the target years and rows with non-missing values
+    filter(year %in% c(1982, 2002, 2022), !is.na(.data[[energy_col]])) %>%
+    
+    # Select relevant columns: country, year, and the energy share variable
+    select(country, year, value = all_of(energy_col)) %>%
+    
+    # Create empirical CDF plot
+    ggplot(aes(x = value, color = factor(year))) +
+    stat_ecdf(size = 1) +  # Draw empirical CDF lines
+    
+    # Format the x-axis as percentages
+    scale_x_continuous(
+      labels = scales::percent_format(scale = 1, accuracy = 1)
+    ) +
+    
+    # Set plot labels dynamically based on energy type
+    labs(
+      title = paste("Emperical CDF of", energy_label, "for countries"),
+      x     = paste(energy_label, "share of energy (%)"),
+      color = "Year"
+    )
+}
+
+# Fossil fuel share
+plot_ecdf_by_years(energyData, "fossil_share_energy", "Fossil Fuel")
+
+# Nuclear energy share
+plot_ecdf_by_years(energyData, "nuclear_share_energy", "Nuclear")
+
+# Renewables energy share
+plot_ecdf_by_years(energyData, "renewables_share_energy", "Renewables")
+```
+
+These three graphs show how the use of fossil fuels, nuclear energy, and renewables changed in 1982, 2002, and 2022.
+In the first graph, we see that renewables became more common by 2022, the curve moved to the right, meaning more countries use them now.
+The second graph shows that fossil fuels are used less in 2022 than before, the curve moved left, but many countries still rely on them a lot.
+In the third graph, nuclear energy went up from 1982 to 2002, but then went down by 2022. This could be because of fears about safety and nuclear waste.
+Together, the graphs show a global shift toward cleaner energy, but it's happening slowly and not the same in every country.
+
+
+### b.
+We want to compare the energy mix (fossil, nuclear, and renewables) across several countries from different continents.
+We focus on the year 2022 and use a stacked bar chart to visualize how each country’s energy supply is composed.
+This helps identify which countries rely more on clean energy and which still depend on fossil fuels.
+```{r}
+
+# Define the set of countries
+countries <- c(
+  "Brazil", "India", "United States", "France",
+  "China", "World", "South Africa", "Australia"
+)
+
+# Filter for 2022 and select the three share columns
+data2022 <- energyData %>%
+  filter(year == 2022, country %in% countries) %>%
+  select(
+    country,
+    fossil_share_energy,
+    nuclear_share_energy,
+    renewables_share_energy
+  )
+
+# Melt into long format
+long2022 <- melt(
+  data2022,
+  id.vars       = "country",
+  measure.vars  = c(
+    "fossil_share_energy",
+    "nuclear_share_energy",
+    "renewables_share_energy"
+  ),
+  variable.name = "source",
+  value.name    = "share"
+) %>%
+  filter(!is.na(share))
+
+# Stacked bar chart of shares by country
+ggplot(long2022, aes(x = country, y = share, fill = source)) +
+  geom_bar(stat = "identity") +
+  scale_y_continuous(labels = scales::percent_format(scale = 1, accuracy = 1)) +
+  labs(
+    title = "Energy Mix Shares by Country (2022)",
+    x     = "Country",
+    y     = "Share of Total Energy (%)",
+    fill  = "Source"
+  ) +
+  theme_minimal() +
+  theme(
+    axis.text.x = element_text(angle = 45, hjust = 1)
+  )
+
+```
+
+Each bar represents a country, and its height is divided into three parts showing the share of fossil fuels, nuclear, and renewables.
+The countries included are Brazil, India, USA, France, China, Australia, South Africa, and a global average (“World”).
+
+France stands out with a large share of nuclear energy (about half), much higher than any other country in the group.
+Brazil has the highest share of renewables, making up more than half of its total energy.
+In contrast, countries like China, India, and South Africa still rely heavily on fossil fuels, with very little clean energy.
+The global average (World) shows that fossil fuels dominate globally, but some countries are clearly transitioning faster.
+This comparison highlights big differences in national energy policies and levels of investment in clean energy sources.
+
+### c.
+
+We want to analyze the historical trend of the UK’s energy mix and project it into the future until 2030.
+We use the last 5 years of data to estimate the average yearly change for fossil, nuclear, and renewable energy.
+Then, we extend each trend in a straight line and compare the projections to the UK’s green energy goal of 90–95% by 2030.
+```{r}
+
+# Historical UK data from 1975
+uk_hist <- energyData %>%
+  filter(country == "United Kingdom", year >= 1975) %>%
+  select(
+    year,
+    fossil_share_energy,
+    nuclear_share_energy,
+    renewables_share_energy
+  ) %>%
+  arrange(year) %>%
+  mutate(across(-year, ~ .x / 100))  # Convert percentages to proportions
+
+# Compute average yearly change over the last 5 years
+src_cols <- c("fossil_share_energy", "nuclear_share_energy", "renewables_share_energy")
+
+avg_changes <- map_df(src_cols, function(src) {
+  vals  <- uk_hist[[src]]
+  diffs <- diff(vals)
+  tibble(
+    source     = src,
+    avg_change = mean(tail(diffs, 5), na.rm = TRUE)
+  )
+})
+
+# Build projection from last observed year through 2030
+last_year  <- max(uk_hist$year)
+proj_years <- (last_year + 1):2030
+
+last_vals <- uk_hist %>%
+  filter(year == last_year) %>%
+  select(-year) %>%
+  pivot_longer(everything(), names_to = "source", values_to = "last_share")
+
+proj_df <- expand_grid(year = proj_years, source = avg_changes$source) %>%
+  left_join(avg_changes, by = "source") %>%
+  left_join(last_vals,    by = "source") %>%
+  mutate(share = last_share + avg_change * (year - last_year)) %>%
+  select(year, source, share)
+
+# Melt historical data
+hist_df <- melt(
+  uk_hist,
+  id.vars       = "year",
+  measure.vars  = src_cols,
+  variable.name = "source",
+  value.name    = "share"
+) 
+
+# Combine and tag
+full_df <- bind_rows(
+  hist_df %>% mutate(type = "Historical"),
+  proj_df %>% mutate(type = "Projected")
+)
+
+# Plot with no y‐limits so nothing is dropped
+ggplot(full_df, aes(year, share, color = source, linetype = type)) +
+  geom_line(size = 1) +  # Draw the lines for each energy source
+  geom_vline(xintercept = last_year, linetype = "dashed") +  # Vertical line marking end of observed data
+  geom_hline(yintercept = 0.95, linetype = "solid") +  # 95% target line
+  scale_y_continuous(
+    labels = scales::label_percent(accuracy = 1),  # Format y-axis as percentages (e.g., 35%)
+    limits = c(0, 1),                              # Set y-axis from 0% to 100%
+    expand = expansion(mult = c(0, 0.02))          # Small padding above the highest line
+  ) +
+  labs(
+    title    = "UK Energy Source Shares: Historical vs Projected to 2030",
+    subtitle = "Dashed vertical = end of observed data; Solid horizontal = 95% target",
+    x = "Year",
+    y = "Share of Total Energy",
+    color    = "Source",  # Legend for energy types
+    linetype = "Data Type"  # Legend for historical vs projected
+  )
+```
+
+The graph shows the historical and projected share of each energy source (fossil, nuclear, renewables) in the UK’s total energy.
+Solid lines show observed data (1975–2022), and dashed lines show projections until 2030. A dotted horizontal line marks the 95% clean energy target.
+
+Fossil fuel share has been slowly decreasing over time and is projected to continue falling.
+Renewable energy shows rapid growth since 2010 and is expected to keep rising, possibly reaching around 30% by 2030.
+Nuclear energy peaked earlier and has been declining slightly in recent years.
+Based on current trends, the UK is making progress but is still far from reaching the 95% clean energy target.
+Without stronger policy changes or acceleration, the projected growth is not enough to meet the 2030 goal.
+
+
+
+## 5.
+### a.
+We want to analyze how the energy mix has changed over time in different world regions since 1990.
+For each region and year, we calculate the share of each energy source (coal, oil, gas, nuclear, renewables, etc.).
+We use a stacked area chart to show how the share of each source has changed over time within each region.
+```{r}
+# Regional energy-mix trends  (stacked area charts)
+
+regions_vec <- c(
+  "Africa (EI)", "Asia Pacific (EI)", "Europe (EI)",
+  "Middle East (EI)", "North America (EI)", "South and Central America (EI)"
+)
+
+# Keep the six regions, years ≥ 1990
+by_region <- energyData %>%                                   # master data-frame
+  filter(country %in% regions_vec, year >= 1990)
+
+# Columns that store individual sources (same set as in task 2.a)
+src_cols <- colnames(sources)[-1]
+
+# Compute total + reshape to long + relative share 
+long_reg <- by_region %>%
+  mutate(total = rowSums(select(., all_of(src_cols)), na.rm = TRUE)) %>%
+  melt(id.vars = c("country", "year", "total"),
+       measure.vars = src_cols,
+       variable.name = "source",
+       value.name    = "value") %>%
+  filter(!is.na(value), total > 0) %>%                       # avoid division by zero
+  mutate(share = value / total)
+
+# Stacked area chart with facets (one facet per region)
+ggplot(long_reg, aes(year, share, fill = source)) +
+  geom_area(position = "stack") +
+  facet_wrap(~ country, ncol = 2) +
+  scale_y_continuous(labels = scales::percent_format()) +     # % axis
+  labs(
+    title = "Energy-mix share by region (1990-2023)",
+    y     = "Share of total energy consumption",
+    x     = "Year",
+    fill  = "Source"
+  ) 
+
+```
+
+Each subplot shows the energy mix by year for one region, using different colors for different energy sources.
+The x-axis shows the years from 1990 to 2023, and the y-axis shows the relative share (%) of each source.
+
+Most regions still rely heavily on fossil fuels, especially oil and gas. The Middle East is almost fully dependent on oil and gas.
+Europe shows a more balanced mix, with steady contributions from nuclear and renewables.
+North America and Asia Pacific also show small increases in renewables in recent years, especially wind and solar.
+Africa and South America rely more on hydro and biofuels, but fossil fuels still dominate.
+Overall, while there are small shifts toward cleaner energy in some regions, the global trend is still fossil-heavy.
+
+### b.
+We want to visualize energy indicators across countries for the year 2020 using world maps.
+We focus on three variables: nuclear share in electricity, energy use per person, and total gas consumption.
+```{r, echo = TRUE, warning=FALSE, message=FALSE, eval=TRUE}
+
+# Prepare 2020 data, keep only actual countries (no “(EI)” aggregates)
+data2020 <- energyData %>%
+  filter(year == 2020, !str_detect(country, "\\(EI\\)")) %>%
+  select(country, nuclear_share_elec, energy_per_capita, gas_consumption)
+
+# Helper to join and plot a world map for a given column
+plot_map <- function(df, col, title) {
+  map_df <- joinCountryData2Map(
+    df,
+    joinCode       = "NAME",
+    nameJoinColumn = "country",
+    verbose        = FALSE
+  )
+  mapCountryData(
+    map_df,
+    nameColumnToPlot = col,
+    mapTitle         = title,
+    catMethod        = "pretty",
+    colourPalette    = "heat",
+    addLegend        = TRUE
+  )
+}
+
+# Nuclear share in electricity (2020)
+plot_map(
+  data2020,
+  "nuclear_share_elec",
+  "Nuclear share in electricity — 2020 (%)"
+)
+
+# Energy consumption per capita (2020)
+plot_map(
+  data2020,
+  "energy_per_capita",
+  "Energy consumption per capita — 2020 (kWh)"
+)
+
+# 5. Map 3: Gas consumption (2020)
+plot_map(
+  data2020,
+  "gas_consumption",
+  "Gas consumption by country — 2020 (TWh)"
+)
+
+```
+
+The first map shows the percentage of electricity coming from nuclear energy in each country.
+The second map displays energy consumption per person (kWh), and the third shows total gas consumption (TWh) by country.
+
+Countries like France, Slovakia, and Ukraine have the highest nuclear electricity shares, while most of the world uses very little nuclear energy.
+Per capita energy consumption is highest in Iceland, Canada, and the USA, reflecting high industrial or residential use.
+The United States and Russia dominate in total gas consumption, followed by Iran and China.
+We chose gas consumption as the third map because it is a key transition fuel, cleaner than coal but still a fossil fuel.
+
+
+## 6
+We want to detect major global shocks by tracking year-over-year shifts in total primary energy consumption. To do that, we’ll filter for the “World” aggregate since 1985, compute the annual percentage change in primary_energy_consumption, and then plot those changes over time.
+
+### a.
+```{r}
+worldTrend <- energyData %>%          
+  filter(country == "World", year > 1984) %>% 
+  arrange(year)     
+
+  worldTrend$yoy_change <- NA   
+
+  
+  for (i in 2:nrow(worldTrend)) {
+  prev <- worldTrend$primary_energy_consumption[i - 1]  # previous year
+  curr <- worldTrend$primary_energy_consumption[i]      # current year
+  
+  worldTrend$yoy_change[i] <- 100 * (curr - prev) / prev}
+  
+  # Remove the first row (it has NA because there is no previous year)
+  worldTrend <- worldTrend %>% drop_na(yoy_change)
+  
+  
+  ggplot(worldTrend, aes(year, yoy_change)) +
+  geom_hline(yintercept = 0, linetype = "dashed", linewidth = 0.3) +
+  geom_line(color = "steelblue", linewidth = 1) +
+  geom_point(color = "steelblue", size = 1.5) +
+  labs(
+    title = "Year-over-year change in global primary energy consumption (after 1985)",
+    x     = "Year",
+    y     = "Δ % vs. previous year"
+  )
+```
+
+The chart plots the annual percentage change in global primary energy consumption from 1986 onward, with each point marking the year-over-year Δ%.
+Sharp negative dips appear around 1991–1992 (post-Soviet economic collapse), 2008–2009 (global financial crisis), and especially 2020 (COVID-19 lockdowns), confirming that major global shocks coincide with sudden drops in energy demand. Positive peaks before and after these troughs reflect rebound and growth phases once each crisis abated.
+
+### b.
+We want to point the five country–year pairs with the sharpest declines in nuclear energy use.
+We are going to write a function that computes each country’s year-over-year percent change in nuclear_consumption and then a 3-year moving average of those changes, loop it over all countries, sort by the most negative three-year averages, and display the top five.
+```{r}
+  calc_nuclear_change_loop <- function(df, country_name) {
+  # Keep one country and sort by year
+  one <- df %>%
+    filter(country == country_name) %>%
+    arrange(year) %>%
+    select(country, year, nuclear_consumption)
+  
+  n <- nrow(one)
+  
+  #Add empty columns for results  
+  one$yoy <- NA        # year-over-year %
+  one$ma3 <- NA        # 3-year moving average of YoY  
+  
+  #Loop to compute YoY from the 2nd row onward
+  for (i in 2:n) {
+    prev <- one$nuclear_consumption[i - 1]
+    curr <- one$nuclear_consumption[i]
+    if (!is.na(prev) && prev != 0) {
+      one$yoy[i] <- 100 * (curr - prev) / prev
+      }
+    }
+
+  #3-year moving average of YoY via rollmean
+  one$ma3 <- stats::filter(
+  one$yoy,
+  rep(1/3, 3),
+  sides = 1
+)
+return(one)}
+  
+  country_list <- unique(energyData$country)   # country list
+all_results  <- data.frame()                     # empty tibble
+
+for (cn in country_list) {
+  tmp <- calc_nuclear_change_loop(energyData, cn)  # for one counrty calculate
+  all_results <- bind_rows(all_results, tmp)       # add rows to the bottom
+}
+  
+top5_drops <- all_results %>%
+  filter(!is.na(ma3)) %>%                   # MA must be defined
+  arrange(ma3) %>%                          # ascending → most negative first
+  slice_head(n = 5)
+
+# Round the two numeric columns to 2 decimal places
+top5_drops$yoy <- round(top5_drops$yoy, 2)
+top5_drops$ma3 <- round(top5_drops$ma3, 2)
+
+# Print the table to the console
+print(top5_drops)
+
+
+
+```
+This table lists the five most extreme multi-year drops in nuclear consumption (by 3-year moving average), with Japan’s post-Fukushima shutdown in 2014 ranking worst, followed by Italy in 1988 after Chernobyl.
+Japan’s biggest drop in 2014 comes from shutting down all reactors after the 2011 Fukushima accident. Italy’s steep fall in 1988 happened after the Chernobyl disaster when the country voted to end nuclear power. Pakistan in 1979 and Brazil in 1994 both saw their nuclear numbers fall to almost zero, likely due to policy changes or gaps in data. Japan’s 2013 drop shows the start of its post-Fukushima shutdown process.
+
+### c.
+We want to highlight the worst 3-year decline in nuclear consumption and see how that country’s nuclear output evolved before and after the drop. We will identify the (country, year) pair with the sharpest multi-year fall, extract that country’s nuclear generation from 1980 onward, and plot it with a dashed vertical line at the changepoint.
+```{r}
+# Pick the country–year with the worst 3-year drop
+top_pair    <- top5_drops[1, ]
+top_country <- top_pair$country
+top_year    <- top_pair$year
+
+# Nuclear consumption for that country since 1980
+country_nuc <- energyData %>%
+  filter(country == top_country, year >= 1980) %>%
+  arrange(year)
+
+# Plot and mark the changepoint
+ggplot(country_nuc, aes(year, nuclear_consumption)) +
+  geom_line(color = "darkgreen", linewidth = 1) +
+  geom_vline(xintercept = top_year, linetype = "dashed", color = "black") +
+  labs(
+    title    = paste("Nuclear energy consumption —", top_country),
+    subtitle = paste("Dashed line: sharpest 3-yr drop in", top_year),
+    x = "Year",
+    y = "Nuclear consumption (TWh)"
+  )
+```
+
+This chart tracks Japan’s nuclear energy output (in TWh) from 1980 onward, with a dashed vertical line marking 2014, the year of the steepest three-year decline.
+Japan’s nuclear generation rose steadily from the early 1980s to a peak near 900 TWh in the late 1990s, then held roughly flat until 2011. After the Fukushima accident, output collapsed to almost zero by 2014 and only began a modest recovery thereafter, clearly reflecting the post-Fukushima shutdown of reactors.
+
